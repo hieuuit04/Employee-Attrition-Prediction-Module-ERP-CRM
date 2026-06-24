@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>HR Attrition Prediction | ERP System</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <header class="header">
+        <h1>HR Attrition Prediction System</h1>
+        <p>ERP - Human Capital Management</p>
+    </header>
+
+    <!-- SUMMARY -->
+    <section class="summary">
+        <div class="card">
+            <h3>Total Employees</h3>
+            <span>{{ total }}</span>
+        </div>
+        <div class="card risk">
+            <h3>High Risk</h3>
+            <span>{{ high_risk }}</span>
+        </div>
+        <div class="card safe">
+            <h3>Low Risk</h3>
+            <span>{{ low_risk }}</span>
+        </div>
+    </section>
+
+    <!-- TABLE -->
+    <section class="table-section">
+        <h2>Employee Attrition Prediction</h2>
+
+        <!-- 🔍 SEARCH BOX -->
+        <div class="search-box">
+            <input
+                type="text"
+                id="searchInput"
+                placeholder="🔍 Search employee (ID, name, department, probability, risk...)"
+                onkeyup="filterTable()"
+            >
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Employee ID</th>
+                    <th>Full Name</th>
+                    <th>Department</th>
+                    <th>Designation</th>
+                    <th>Attrition Probability</th>
+                    <th>Prediction</th>
+                    <th class="sortable">
+                        Priority Score
+                        <span class="sort-btn" title="Sort Ascending" onclick="sortPriority('asc')">⬆</span>
+                        <span class="sort-btn" title="Sort Descending" onclick="sortPriority('desc')">⬇</span>
+                    </th>
+
+                </tr>
+            </thead>
+            <tbody>
+                {% for emp in employees %}
+                <tr class="{{ 'danger' if emp.Prediction == 'High Risk' else 'safe' }}"
+                    onclick="showDetail('{{ emp.EmployeeID }}')"
+                    data-empid="{{ emp.EmployeeID }}"
+                    style="cursor: pointer;">
+                    <td>{{ emp.EmployeeID }}</td>
+                    <td>{{ emp.FullName }}</td>
+                    <td>{{ emp.Department }}</td>
+                    <td>{{ emp.Designation }}</td>
+                    <td>{{ emp.Probability }}</td>
+                    <td>
+                        <span class="badge {{ 'badge-danger' if emp.Prediction == 'High Risk' else 'badge-safe' }}">
+                            {{ emp.Prediction }}
+                        </span>
+                    </td>
+                    <td class="priority-cell">--</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        © 2025 ERP Human Resource Analytics | ML powered by Random Forest
+    </footer>
+
+</div>
+
+<!-- ================= MODAL DETAIL ================= -->
+<div id="employeeModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2>Employee Detail</h2>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<!-- ================= SCRIPT ================= -->
+<script>
+const employeesFull = JSON.parse('{{ employees_full | tojson | safe }}');
+
+/* ================= SEARCH ================= */
+const tableRows = Array.from(document.querySelectorAll("tbody tr"));
+const rowCache = tableRows.map(row => row.innerText.toLowerCase());
+let debounceTimer = null;
+
+function filterTable() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        const filter = document.getElementById("searchInput").value.toLowerCase().trim();
+        tableRows.forEach((row, i) => {
+            row.style.display = rowCache[i].includes(filter) ? "" : "none";
+        });
+    }, 200);
+}
+
+/* ================= PRIORITY SCORE INIT ================= */
+document.querySelectorAll("tbody tr").forEach(row => {
+    const empId = row.dataset.empid;
+    const emp = employeesFull.find(e => e.EmployeeID == empId);
+    if (!emp) return;
+
+    const ps = calculatePriorityScore(emp);
+    const cell = row.querySelector(".priority-cell");
+
+    cell.textContent = ps.score;
+    cell.dataset.score = ps.score;
+
+    if (ps.score >= 80) {
+        cell.style.color = "#c62828";
+        cell.style.fontWeight = "bold";
+    } else if (ps.score >= 60) {
+        cell.style.color = "#ef6c00";
+        cell.style.fontWeight = "bold";
+    } else if (ps.score >= 40) {
+        cell.style.color = "#f9a825";
+    } else {
+        cell.style.color = "#2e7d32";
+    }
+});
+
+
+
+    /* ================= MODAL DETAIL ================= */
+    function showDetail(empId) {
+        const emp = employeesFull.find(e => e.EmployeeID == empId);
+        if (!emp) return;
+
+        /* ===== TAB 1: Employee Detail ===== */
+        let detailHTML = "<table class='detail-table'>";
+        for (const key in emp) {
+            detailHTML += `
+                <tr>
+                    <td><b>${key}</b></td>
+                    <td>${emp[key]}</td>
+                </tr>
+            `;
+        }
+        detailHTML += "</table>";
+
+        /* ===== TAB 2: Retention Recommendation ===== */
+        const rec = getRetentionRecommendation(emp);
+
+        let retentionHTML = `
+            <div class="retention-summary">
+                <p><b>Risk Level:</b>
+                    <span class="${emp.Prediction === 'High Risk' ? 'high-risk' : 'low-risk'}">
+                        ${emp.Prediction}
+                    </span>
+                </p>
+                <p><b>Attrition Probability:</b> ${(emp.Probability * 100).toFixed(2)}%</p>
+            </div>
+        `;
+
+        if (rec.reasons.length > 0) {
+            retentionHTML += "<h4>Risk Factors Detected</h4><ul>";
+            rec.reasons.forEach(r => retentionHTML += `<li>${r}</li>`);
+            retentionHTML += "</ul>";
+        }
+
+        if (rec.strategies.length > 0) {
+            retentionHTML += "<h4>Suggested Retention Strategies</h4>";
+            rec.strategies.forEach(s => {
+                retentionHTML += `
+                    <div class="strategy-box">
+                        <h5>${s.title}</h5>
+                        <ul>
+                            ${s.actions.map(a => `<li>${a}</li>`).join("")}
+                        </ul>
+                    </div>
+                `;
+            });
+        }
+
+        /* ===== TAB 3: EARLY WARNING SYSTEM ===== */
+        const ew = getEarlyWarning(emp);
+
+        let warningHTML = `
+            <div class="early-warning-box">
+                <h3>Early Warning Level: ${ew.level}</h3>
+                <p class="ew-desc">${ew.desc}</p>
+
+                ${ew.signals.length > 0 ? `
+                    <h4>Cảnh báo sớm phát hiện</h4>
+                    <ul>
+                        ${ew.signals.map(s => `<li>${s}</li>`).join("")}
+                    </ul>
+                ` : `
+                    <p>Không phát hiện tín hiệu rủi ro đáng kể.</p>
+                `}
+            </div>
+        `;
+
+        /* ===== TAB 4: PRIORITY SCORE ===== */
+        const ps = calculatePriorityScore(emp);
+
+        let priorityHTML = `
+            <div class="priority-box">
+                <h3>Priority Score: ${ps.score} / 100</h3>
+                <p class="priority-level">${ps.level}</p>
+                <p class="priority-action"><b>Recommended Action:</b> ${ps.action}</p>
+
+                <h4>Score Breakdown</h4>
+                <ul>
+                    ${ps.factors.map(f => `<li>${f}</li>`).join("")}
+                </ul>
+            </div>
+        `;
+
+        /* ===== MODAL HTML ===== */
+        document.getElementById("modalBody").innerHTML = `
+            <div class="tab-header">
+                <button class="tab-btn active" onclick="openModalTab('detailTab', this)">
+                    Employee Detail
+                </button>
+                <button class="tab-btn" onclick="openModalTab('retentionTab', this)">
+                    Retention Recommendation
+                </button>
+                <button class="tab-btn" onclick="openModalTab('warningTab', this)">
+                    Early Warning
+                </button>
+                <button class="tab-btn" onclick="openModalTab('priorityTab', this)">
+                    Priority Score
+                </button>
+            </div>
+
+            <div id="detailTab" class="modal-tab active">
+                ${detailHTML}
+            </div>
+
+            <div id="retentionTab" class="modal-tab">
+                ${retentionHTML}
+            </div>
+
+            <div id="warningTab" class="modal-tab">
+                ${warningHTML}
+            </div>
+
+            <div id="priorityTab" class="modal-tab">
+                ${priorityHTML}
+            </div>
+        `;
+
+        document.getElementById("employeeModal").style.display = "block";
+        document.body.classList.add("modal-open");
+    }
+
+
+    /* ================= RETENTION RECOMMENDATION ================= */
+    function getRetentionRecommendation(emp) {
+        const reasons = [];
+        const strategies = [];
+
+        /* ===== Salary ===== */
+        if (emp.MonthlySalary !== undefined && emp.MonthlySalary < 50000) {
+            reasons.push("Thu nhập thấp so với mặt bằng chung");
+            strategies.push({
+                title: "Điều chỉnh lương & phúc lợi",
+                actions: [
+                    "Xem xét tăng lương theo năng lực",
+                    "Áp dụng thưởng hiệu suất (KPI bonus)",
+                    "Bổ sung phụ cấp và phúc lợi"
+                ]
+            });
+        }
+
+        /* ===== Job Satisfaction ===== */
+        if (emp.JobSatisfaction !== undefined && emp.JobSatisfaction <= 2) {
+            reasons.push("Mức độ hài lòng công việc thấp");
+            strategies.push({
+                title: "Cải thiện trải nghiệm công việc",
+                actions: [
+                    "Thực hiện đánh giá mức độ hài lòng định kỳ",
+                    "Tăng cường ghi nhận và phản hồi tích cực",
+                    "Điều chỉnh công việc phù hợp năng lực"
+                ]
+            });
+        }
+
+        /* ===== Work-Life Balance ===== */
+        if (emp.WorkLifeBalance !== undefined && emp.WorkLifeBalance <= 2) {
+            reasons.push("Cân bằng công việc – cuộc sống kém");
+            strategies.push({
+                title: "Cân bằng công việc – cuộc sống",
+                actions: [
+                    "Giảm OT, phân bổ lại khối lượng công việc",
+                    "Áp dụng hybrid / remote",
+                    "Linh hoạt giờ làm"
+                ]
+            });
+        }
+
+        /* ===== Overtime ===== */
+        if (emp.DoesOvertime === "Yes" || emp.DoesOvertime === 1) {
+            reasons.push("Làm thêm giờ thường xuyên");
+            strategies.push({
+                title: "Quản lý khối lượng công việc",
+                actions: [
+                    "Giảm thời gian làm thêm",
+                    "Bố trí thêm nhân sự hỗ trợ",
+                    "Tối ưu quy trình làm việc"
+                ]
+            });
+        }
+
+        /* ===== Years in Role ===== */
+        if (emp.YearsInRole !== undefined && emp.YearsInRole <= 1) {
+            reasons.push("Chưa ổn định ở vị trí hiện tại");
+            strategies.push({
+                title: "Ổn định vị trí & phát triển",
+                actions: [
+                    "Áp dụng mentoring 1-1",
+                    "Hỗ trợ onboarding nâng cao",
+                    "Xây dựng lộ trình phát triển rõ ràng"
+                ]
+            });
+        }
+
+        /* ===== Training ===== */
+        if (emp.TrainingHours !== undefined && emp.TrainingHours < 20) {
+            reasons.push("Thiếu đào tạo kỹ năng");
+            strategies.push({
+                title: "Đào tạo & phát triển năng lực",
+                actions: [
+                    "Bổ sung khóa đào tạo chuyên môn",
+                    "Huấn luyện kỹ năng mềm",
+                    "Lộ trình nâng cao năng lực cá nhân"
+                ]
+            });
+        }
+
+        return { reasons, strategies };
+    }
+
+    /* ================= EARLY WARNING LEVEL ================= */
+    function getEarlyWarning(emp) {
+        let score = 0;
+        const signals = [];
+
+        // Probability
+        if (emp.Probability >= 0.6) {
+            score += 3;
+            signals.push("Xác suất nghỉ việc rất cao (≥ 60%)");
+        } else if (emp.Probability >= 0.4) {
+            score += 1;
+            signals.push("Xác suất nghỉ việc đang tăng");
+        }
+
+        // Job Satisfaction
+        if (emp.JobSatisfaction !== undefined && emp.JobSatisfaction <= 2) {
+            score += 1;
+            signals.push("Mức độ hài lòng công việc thấp");
+        }
+
+        // Work-Life Balance
+        if (emp.WorkLifeBalance !== undefined && emp.WorkLifeBalance <= 2) {
+            score += 1;
+            signals.push("Cân bằng công việc – cuộc sống kém");
+        }
+
+        // Overtime
+        if (emp.DoesOvertime === "Yes" || emp.DoesOvertime === 1) {
+            score += 1;
+            signals.push("Làm thêm giờ thường xuyên");
+        }
+
+        // Years in Role
+        if (emp.YearsInRole !== undefined && emp.YearsInRole <= 1) {
+            score += 1;
+            signals.push("Chưa ổn định ở vị trí hiện tại");
+        }
+
+        // Xác định mức cảnh báo
+        let level = "🟢 Stable";
+        let desc = "Chưa có dấu hiệu rủi ro rõ ràng. Tiếp tục theo dõi định kỳ.";
+
+        if (score >= 5) {
+            level = "🔴 Critical";
+            desc = "Nguy cơ nghỉ việc cao trong thời gian ngắn. Cần can thiệp ngay.";
+        } else if (score >= 3) {
+            level = "🟠 Warning";
+            desc = "Có nhiều dấu hiệu rủi ro. Nên lên kế hoạch giữ chân.";
+        } else if (score >= 1) {
+            level = "🟡 Watchlist";
+            desc = "Bắt đầu xuất hiện rủi ro. Đưa vào danh sách theo dõi.";
+        }
+
+        return { level, desc, signals };
+    }
+
+
+    // Đóng modal
+    function closeModal() {
+        document.getElementById("employeeModal").style.display = "none";
+        document.body.classList.remove("modal-open");
+    }
+
+    //Chuyển tab trong modal
+    function openModalTab(tabId, btn) {
+        document.querySelectorAll(".modal-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+
+        document.getElementById(tabId).classList.add("active");
+        btn.classList.add("active");
+    }
+
+
+    /* ================= PRIORITY SCORE CALCULATION ================= */
+    function calculatePriorityScore(emp) {
+        let score = 0;
+        const factors = [];
+
+        /* ===== Attrition Probability (max 40) ===== */
+        if (emp.Probability !== undefined) {
+            const probScore = Math.round(emp.Probability * 40);
+            score += probScore;
+            factors.push(`Attrition Probability đóng góp ${probScore} điểm`);
+        }
+
+        /* ===== Early Warning ===== */
+        const ew = getEarlyWarning(emp);
+
+        if (ew.level.includes("Critical")) {
+            score += 25;
+            factors.push("Early Warning: Critical (+25)");
+        } else if (ew.level.includes("Warning")) {
+            score += 15;
+            factors.push("Early Warning: Warning (+15)");
+        } else if (ew.level.includes("Watchlist")) {
+            score += 5;
+            factors.push("Early Warning: Watchlist (+5)");
+        }
+
+        /* ===== Job Satisfaction ===== */
+        if (emp.JobSatisfaction !== undefined && emp.JobSatisfaction <= 2) {
+            score += 10;
+            factors.push("Job Satisfaction thấp (+10)");
+        }
+
+        /* ===== Work-Life Balance ===== */
+        if (emp.WorkLifeBalance !== undefined && emp.WorkLifeBalance <= 2) {
+            score += 10;
+            factors.push("Work-Life Balance kém (+10)");
+        }
+
+        /* ===== Overtime ===== */
+        if (emp.DoesOvertime === "Yes" || emp.DoesOvertime === 1) {
+            score += 10;
+            factors.push("Làm thêm giờ thường xuyên (+10)");
+        }
+
+        /* ===== Years in Role ===== */
+        if (emp.YearsInRole !== undefined && emp.YearsInRole <= 1) {
+            score += 5;
+            factors.push("Chưa ổn định vị trí (+5)");
+        }
+
+        /* ===== Clamp max 100 ===== */
+        score = Math.min(score, 100);
+
+        /* ===== Priority Level ===== */
+        let level = "🟢 Low Priority";
+        let action = "Theo dõi định kỳ.";
+
+        if (score >= 80) {
+            level = "🔴 Immediate Action";
+            action = "HR cần can thiệp NGAY.";
+        } else if (score >= 60) {
+            level = "🟠 High Priority";
+            action = "Ưu tiên xử lý sớm.";
+        } else if (score >= 40) {
+            level = "🟡 Medium Priority";
+            action = "Theo dõi sát trong ngắn hạn.";
+        }
+
+        return { score, level, action, factors };
+    }
+
+    /* ================= SORT ================= */
+    function sortPriority(order) {
+        const tbody = document.querySelector("tbody");
+        const rows = Array.from(tbody.querySelectorAll("tr"));
+
+        rows.sort((a, b) => {
+            const aScore = parseInt(a.querySelector(".priority-cell").dataset.score);
+            const bScore = parseInt(b.querySelector(".priority-cell").dataset.score);
+            return order === "asc" ? aScore - bScore : bScore - aScore;
+        });
+
+        rows.forEach(r => tbody.appendChild(r));
+    }
+
+    let prioritySortOrder = "none"; // none | asc | desc
+
+    function togglePrioritySort() {
+        if (prioritySortOrder === "none" || prioritySortOrder === "desc") {
+            prioritySortOrder = "asc";
+            sortPriority("asc");
+            updateSortIcon("⬆");
+        } else {
+            prioritySortOrder = "desc";
+            sortPriority("desc");
+            updateSortIcon("⬇");
+        }
+    }
+
+    function updateSortIcon(icon) {
+        document.querySelector(".sort-btn").textContent = icon;
+    }
+
+</script>
+
+</body>
+</html>

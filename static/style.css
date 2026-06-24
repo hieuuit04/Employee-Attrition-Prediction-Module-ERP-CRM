@@ -1,0 +1,347 @@
+* {
+    box-sizing: border-box;
+    font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+body {
+    margin: 0;
+    background: #f4f6f9;
+    color: #333;
+}
+
+.container {
+    width: 95%;
+    margin: auto;
+}
+
+/* HEADER */
+.header {
+    background: linear-gradient(135deg, #216579, #55a3bb);
+    color: white;
+    padding: 25px;
+    border-radius: 0 0 12px 12px;
+    text-align: center;
+}
+
+.header h1 {
+    margin: 0;
+}
+
+.header p {
+    opacity: 0.9;
+}
+
+/* SUMMARY */
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    margin: 25px 0;
+}
+
+.card {
+    background: #fafaea;
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.card span {
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.card.risk {
+    border-top: 5px solid #e74c3c;
+}
+
+.card.safe {
+    border-top: 5px solid #2ecc71;
+}
+
+/* TABLE */
+.table-section {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+
+.table-section h2 {
+    margin-bottom: 15px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+thead {
+    background: #216579;
+    color: white;
+}
+
+th, td {
+    padding: 12px;
+    text-align: center;
+}
+
+tbody tr:hover {
+    background: #f1f4ff;
+}
+
+/* ROW COLOR */
+tr.danger {
+    background-color: #fff5f5;
+}
+
+tr.safe {
+    background-color: #f5fff8;
+}
+
+/* BADGE */
+.badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    color: white;
+    font-weight: bold;
+}
+
+.badge-danger {
+    background: #e74c3c;
+}
+
+.badge-safe {
+    background: #2ecc71;
+}
+
+/* FOOTER */
+.footer {
+    margin: 30px 0;
+    text-align: center;
+    color: #777;
+}
+
+/* UPLOAD SECTION */
+.center {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.upload-box {
+    background: white;
+    padding: 40px 60px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    text-align: center;
+    margin-top: 30px;
+}
+
+.upload-btn {
+    display: inline-block;
+    padding: 14px 36px;
+    background-color: #10b981;
+    color: white;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-bottom: 15px;
+}
+
+.upload-btn:hover {
+    background-color: #059669;
+}
+
+#file-name {
+    margin: 10px 0 20px;
+    color: #374151;
+    font-size: 14px;
+}
+
+.predict-btn {
+    padding: 12px 40px;
+    background-color: #216579;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.predict-btn:hover {
+    background-color: #216579;
+}
+
+/* Thanh tìm kiếm */
+.search-box {
+    margin-bottom: 15px;
+    text-align: right;
+}
+
+.search-box input {
+    width: 300px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+}
+
+.search-box input:focus {
+    outline: none;
+    border-color: #2f80ed;
+}
+
+
+/* Hiển thị chi tiết */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 999;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+}
+
+.modal-content {
+    background: #fff;
+    margin: 4% auto;
+    padding: 20px;
+    width: 65%;
+    max-height: 80vh;        /* 👈 chiều cao tối đa */
+    overflow-y: auto;       /* 👈 thanh cuộn */
+    border-radius: 8px;
+}
+
+body.modal-open {
+    overflow: hidden;
+}
+
+.detail-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.detail-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid #eee;
+    vertical-align: top;
+}
+
+.close {
+    float: right;
+    font-size: 35px;
+    cursor: pointer;
+    color: #555;
+    font-weight: bold;
+}
+
+.close:hover {
+    color: #216579;
+}
+
+/* deltail */
+/* ===== MODAL TABS ===== */
+.tab-header {
+    display: flex;
+    border-bottom: 1px solid #ddd;
+    margin-bottom: 15px;
+}
+
+.tab-btn {
+    padding: 10px 16px;
+    border: none;
+    background: #7ab8cb;
+    cursor: pointer;
+    margin-right: 5px;
+}
+
+.tab-btn.active {
+    background: #216579;
+    color: #fff;
+}
+
+.tab-btn:hover {
+    background: #5fbca9;
+    color: black;
+}
+
+.modal-tab {
+    display: none;
+}
+
+.modal-tab.active {
+    display: block;
+}
+
+/* ===== RETENTION ===== */
+.high-risk {
+    color: #d32f2f;
+    font-weight: bold;
+}
+
+.low-risk {
+    color: #388e3c;
+    font-weight: bold;
+}
+
+.strategy-box {
+    background: #f8f9fa;
+    border-left: 4px solid #68a0b1;
+    padding: 12px;
+    margin-bottom: 15px;
+}
+
+.no-action {
+    font-style: italic;
+    color: #555;
+}
+
+
+/* ===== EARLY WARNING ===== */
+.badge-warning {
+    background: #f57c00;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-weight: bold;
+}
+
+.badge-normal {
+    background: #9e9e9e;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+}
+
+.early-warning {
+    background-color: #fff3e0;
+}
+
+.early-warning-box {
+    background: #fff3e0;
+    border-left: 4px solid #f57c00;
+    padding: 10px;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+/* SORT BUTTONS */
+th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+.sort-btn {
+    margin-left: 6px;
+    font-size: 14px;
+    color: white;
+}
+
+.sort-btn:hover {
+    color: #dfb50b;
+}
